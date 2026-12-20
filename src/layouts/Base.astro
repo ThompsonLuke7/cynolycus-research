@@ -1,0 +1,55 @@
+---
+import '@fontsource-variable/literata/opsz.css';
+import '../styles/global.css';
+
+interface Props {
+  title?: string; // page title; omitted on the home page
+  description: string;
+  type?: 'website' | 'article';
+}
+
+const SITE = 'Cynolycus Research';
+const { title, description, type = 'website' } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE}` : SITE;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname;
+const current = (prefix: string) => (path === prefix || path.startsWith(prefix + '/') ? 'page' : undefined);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:site_name" content={SITE} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title ?? SITE} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-head">
+      <div class="wrap">
+        <a class="brand" href="/">Cynolycus <span>Research</span></a>
+        <nav class="site-nav" aria-label="Site">
+          <a href="/article" aria-current={current('/article')}>Articles</a>
+          <a href="/paper" aria-current={current('/paper')}>Papers</a>
+        </nav>
+      </div>
+    </header>
+    <slot />
+    <footer class="site-foot">
+      <div class="wrap">
+        <span>Cynolycus Research. Research and education only, not investment advice.</span>
+        <a href="https://github.com/ThompsonLuke7/cynolycus-research">Source on GitHub</a>
+      </div>
+    </footer>
+  </body>
+</html>

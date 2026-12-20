@@ -1,0 +1,25 @@
+---
+// Short-link page (/article/1 -> /article/does-pe-matter). Static hosting has no server redirects
+// per route, so this forwards in the browser and tells search engines the named URL is canonical.
+interface Props {
+  to: string;
+  title: string;
+}
+
+const { to, title } = Astro.props;
+const canonical = new URL(to, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{title}</title>
+    <meta http-equiv="refresh" content={`0;url=${to}`} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={canonical} />
+  </head>
+  <body>
+    <p>Moved to <a href={to}>{title}</a>.</p>
+  </body>
+</html>

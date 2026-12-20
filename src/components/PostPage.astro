@@ -1,0 +1,61 @@
+---
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Redirect from './Redirect.astro';
+import { companion, formatDate, LABEL, postUrl, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+  redirect: boolean; // true on the short-link route (/paper/1), which only forwards to the named URL
+}
+
+const { post, redirect } = Astro.props;
+const kind = post.collection;
+const url = postUrl(kind, post.id);
+const { Content, headings } = await render(post);
+const pair = await companion(post);
+const fullDesign = kind === 'articles' && (post as Post<'articles'>).data.design === 'full';
+const sections = headings.filter((h) => h.depth === 2);
+---
+
+{
+  redirect ? (
+    <Redirect to={url} title={post.data.title} />
+  ) : fullDesign ? (
+    <Base title={post.data.title} description={post.data.description} type="article">
+      <Content />
+    </Base>
+  ) : (
+    <Base title={post.data.title} description={post.data.description} type="article">
+      <main id="content" class="prose">
+        <header class="post-head">
+          <p class="kicker">
+            {LABEL[kind]} · <time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time>
+            {post.data.draft && ' · DRAFT'}
+          </p>
+          <h1>{post.data.title}</h1>
+          <p class="desc">{post.data.description}</p>
+          {pair && (
+            <p class="also">
+              {kind === 'papers' ? 'Short interactive version' : 'Full paper'}:{' '}
+              <a href={postUrl(pair.kind, pair.post.id)}>{pair.post.data.title}</a>
+            </p>
+          )}
+          {sections.length > 3 && (
+            <details class="toc">
+              <summary>Contents</summary>
+              <ol>
+                {sections.map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </header>
+        <Content />
+      </main>
+    </Base>
+  )
+}

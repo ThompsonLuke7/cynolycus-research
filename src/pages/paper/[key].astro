@@ -1,0 +1,10 @@
+---
+import PostPage from '../../components/PostPage.astro';
+import { postPaths } from '../../lib/posts';
+
+export const getStaticPaths = () => postPaths('papers');
+
+const { post, redirect } = Astro.props;
+---
+
+<PostPage post={post} redirect={redirect} />

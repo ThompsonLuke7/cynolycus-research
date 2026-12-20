@@ -1,0 +1,11 @@
+// Cloudflare Workers static-assets config (used by Workers Builds: deploy command `npx wrangler deploy`).
+// Cloudflare Pages ignores this file; there, set build command `npm run build` and output directory `dist`.
+{
+  "name": "cynolycus-research",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

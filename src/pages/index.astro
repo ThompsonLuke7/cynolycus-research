@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
+import { getPosts } from '../lib/posts';
+
+const articles = await getPosts('articles');
+const papers = await getPosts('papers');
+---
+
+<Base description="Quantitative market research from the CynolycusBot project: short interactive articles and the full papers behind them.">
+  <main id="content" class="wrap">
+    <h1 class="page-title">Cynolycus Research</h1>
+    <p class="page-lede">
+      Quantitative market research from the CynolycusBot project. Articles are short, interactive summaries. Papers are
+      the full reports, with methods, data and every caveat.
+    </p>
+    <h2 class="list-head"><a href="/article">Articles</a></h2>
+    <PostList kind="articles" posts={articles} />
+    <h2 class="list-head"><a href="/paper">Papers</a></h2>
+    <PostList kind="papers" posts={papers} />
+  </main>
+</Base>

@@ -1,0 +1,37 @@
+---
+import { companion, formatDate, LABEL, postUrl, type Kind, type Post } from '../lib/posts';
+
+interface Props {
+  kind: Kind;
+  posts: Post[];
+}
+
+const { kind, posts } = Astro.props;
+const items = await Promise.all(posts.map(async (post) => ({ post, pair: await companion(post) })));
+---
+
+{
+  items.length === 0 ? (
+    <p class="empty">Nothing published yet.</p>
+  ) : (
+    <ul class="posts">
+      {items.map(({ post, pair }) => (
+        <li>
+          <p class="meta">
+            <time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time>
+            {post.data.draft && ' · DRAFT'}
+          </p>
+          <h3>
+            <a href={postUrl(kind, post.id)}>{post.data.title}</a>
+          </h3>
+          <p>{post.data.description}</p>
+          {pair && (
+            <p class="also">
+              {LABEL[pair.kind]}: <a href={postUrl(pair.kind, pair.post.id)}>{pair.post.data.title}</a>
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}

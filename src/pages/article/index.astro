@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts } from '../../lib/posts';
+
+const posts = await getPosts('articles');
+---
+
+<Base title="Articles" description="Short, interactive summaries of Cynolycus research.">
+  <main id="content" class="wrap">
+    <h1 class="page-title">Articles</h1>
+    <p class="page-lede">Short, interactive summaries. Each links to the full paper behind it.</p>
+    <PostList kind="articles" posts={posts} />
+  </main>
+</Base>
