@@ -11,11 +11,22 @@ const papers = await getPosts('papers');
 <Base description="Quantitative market research from the CynolycusBot project: short interactive articles and the full papers behind them.">
   <main id="content">
     <HomeHero />
-    <div class="wrap">
-      <h2 class="list-head"><a href="/article">Articles</a></h2>
-      <PostList kind="articles" posts={articles} />
-      <h2 class="list-head"><a href="/paper">Papers</a></h2>
-      <PostList kind="papers" posts={papers} />
+    <div class="wrap lists">
+      <section>
+        <h2 class="list-head"><a href="/article">Articles</a></h2>
+        <PostList kind="articles" posts={articles} />
+      </section>
+      <section>
+        <h2 class="list-head"><a href="/paper">Papers</a></h2>
+        <PostList kind="papers" posts={papers} />
+      </section>
     </div>
   </main>
 </Base>
+
+<style>
+  .lists { display: grid; column-gap: 56px; }
+  @media (min-width: 700px) {
+    .lists { grid-template-columns: 1fr 1fr; }
+  }
+</style>
