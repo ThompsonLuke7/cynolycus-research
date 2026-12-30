@@ -48,10 +48,10 @@ import poster from '../assets/home/library-poster.webp';
 </script>
 
 <style>
-  /* Full 16:9 frame, capped to the screen below the site header. Any crop comes off the top, never the bottom. */
-  .hero { position: relative; isolation: isolate; display: grid; align-items: end; min-height: clamp(340px, 56.25vw, max(340px, 100svh - 58px)); overflow: clip; background: #1c110b; color: #fff; }
+  /* 45vw shows the top 80% of the 16:9 frame, capped to the screen below the site header. Any crop comes off the bottom. */
+  .hero { position: relative; isolation: isolate; display: grid; align-items: end; min-height: clamp(340px, 45vw, max(340px, 100svh - 58px)); overflow: clip; background: #1c110b; color: #fff; }
   .hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(14 8 5 / 0.9), rgb(14 8 5 / 0.5) 55%, rgb(14 8 5 / 0.12)); }
-  .hero-media { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+  .hero-media { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
   video.hero-media { opacity: 0; transition: opacity 400ms ease-out; }
   video.hero-media.is-playing { opacity: 1; }
   .wrap { width: 100%; padding-block: 48px 40px; }
