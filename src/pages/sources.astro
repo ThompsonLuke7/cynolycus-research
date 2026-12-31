@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+// Written by CynolycusBot's scripts/public_site/export.py from research/research_sources.md.
+import { Content, getHeadings } from '../data/sources.md';
+
+const groups = getHeadings().filter((h) => h.depth === 2);
+---
+
+<Base title="Sources" description="Papers, documentation, data and news cited in CynolycusBot research, grouped by the study that used them.">
+  <main id="content" class="prose">
+    <header class="post-head">
+      <h1>Sources</h1>
+      <p class="desc">
+        The papers, documentation, data and news behind the research, grouped by the study that used them, newest first.
+      </p>
+      <p class="kicker">
+        Dates are when the study was done, not when the source was published. Listing a source does not mean its claims
+        were checked; references with missing details say so.
+      </p>
+      <details class="toc">
+        <summary>All {groups.length} groups</summary>
+        <ol>{groups.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+      </details>
+    </header>
+    <Content />
+  </main>
+</Base>
+
+<style is:global>
+  .prose li, .prose p { overflow-wrap: anywhere; }
+</style>

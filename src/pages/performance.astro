@@ -1,0 +1,363 @@
+---
+import Base from '../layouts/Base.astro';
+import raw from '../data/performance.json';
+import { day, maxDrawdown, pct, type Performance } from '../lib/performance';
+
+const data = raw as unknown as Performance;
+const last = data.account.series.at(-1)![1];
+const spyLast = data.spy.at(-1)![1];
+const attributed = data.modules.reduce((sum, m) => sum + m.contribution, 0);
+---
+
+<Base
+  title="Performance"
+  description="The CynolycusBot paper-trading record: account and per-module results against SPY, with every closed trade."
+>
+  <main id="content" class="wrap">
+    <h1 class="page-title">Performance</h1>
+    <p class="page-lede">
+      The CynolycusBot paper-trading account since {day(data.account.series[0][0])}. Paper trading means simulated money:
+      no real orders were placed. Updated once per trading day.
+    </p>
+    <p class="as-of">Results through the close on <time datetime={data.as_of}>{day(data.as_of)}</time>.</p>
+    <p class="stale" id="stale" hidden>This page has not updated recently, so these results may be out of date.</p>
+
+    <dl class="stats">
+      <div><dt>Paper account</dt><dd>{pct(last)}</dd></div>
+      <div><dt>SPY, same period</dt><dd>{pct(spyLast)}</dd></div>
+      <div><dt>Account's largest drawdown</dt><dd>{pct(maxDrawdown(data.account.series))}</dd></div>
+      <div><dt>Closed trades</dt><dd>{data.modules.reduce((n, m) => n + m.closed, 0).toLocaleString('en-US')}</dd></div>
+    </dl>
+
+    <section class="record" aria-labelledby="chart-title">
+      <div class="controls">
+        <label>Show <select id="view">
+          <option value="account">Whole account</option>
+          {data.modules.map((m) => <option value={m.key}>{m.label}</option>)}
+        </select></label>
+        <div class="ranges" role="group" aria-label="Time range">
+          <button type="button" data-range="21" aria-pressed="false">1 month</button>
+          <button type="button" data-range="63" aria-pressed="false">3 months</button>
+          <button type="button" data-range="0" aria-pressed="true">All</button>
+        </div>
+        <label class="check"><input type="checkbox" id="spy" checked /> Overlay SPY</label>
+      </div>
+      <h2 id="chart-title">Whole account</h2>
+      <p class="legend" id="legend" aria-live="polite"></p>
+      <div class="chart-wrap">
+        <div id="chart" role="img" aria-labelledby="chart-title legend"></div>
+        <div id="tip" class="tip" aria-hidden="true" hidden></div>
+      </div>
+      <p class="note" id="chart-note"></p>
+      <details id="daily">
+        <summary>Daily values</summary>
+        <div class="scroll daily-scroll">
+          <table><thead><tr><th scope="col">Session</th><th scope="col" id="daily-name">Account</th><th scope="col">SPY</th></tr></thead><tbody></tbody></table>
+        </div>
+      </details>
+    </section>
+
+    <section id="trades" hidden>
+      <h2>Closed trades: <span id="trades-name"></span></h2>
+      <p class="note" id="trades-note"></p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Closed</th><th scope="col">Opened</th><th scope="col">Ticker</th><th scope="col">Type</th>
+              <th scope="col">Why it closed</th><th scope="col" class="num">Return</th><th scope="col" class="num">Account impact</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <button type="button" id="newer">Newer</button>
+        <span id="page" aria-live="polite"></span>
+        <button type="button" id="older">Older</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Results by module</h2>
+      <p class="note">Each module is a separate strategy trading in the same account. Choose one to see its graph and closed trades.</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Module</th><th scope="col" class="num">Account impact</th><th scope="col" class="num">Closed trades</th>
+              <th scope="col" class="num">Winners</th><th scope="col" class="after-num">Last closed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.modules.map((m) => (
+              <tr>
+                <th scope="row"><a href={`#${m.key}`}>{m.label}</a><small>{m.about}</small></th>
+                <td class="num">{pct(m.contribution, 2)}</td>
+                <td class="num">{m.closed}</td>
+                <td class="num">{m.win_rate === null ? 'n/a' : `${m.win_rate.toFixed(0)}%`}</td>
+                <td class="after-num">{m.last_closed ? day(m.last_closed) : 'None yet'}</td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">Open positions and other<small>Unrealized results, fees, and differences in the broker's end-of-day value</small></th>
+              <td class="num">{pct(last - attributed, 2)}</td><td class="num"></td><td class="num"></td><td></td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr><th scope="row">Whole account</th><td class="num">{pct(last, 2)}</td><td class="num"></td><td class="num"></td><td></td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="method">
+      <h2>How to read this</h2>
+      <ul>
+        <li><strong>Account impact</strong> is realized profit or loss as a percent of the account's starting value. It is not a return on the money a module used, so a module line and the SPY line are not like for like.</li>
+        <li><strong>Return</strong> is the result on what the sold shares or contracts cost.</li>
+        <li><strong>SPY</strong> includes dividends and starts from the same session as the account.</li>
+        <li>Every price, date and result comes from the broker's own records.</li>
+        <li>Each sale is one row, so a position sold in parts appears more than once.</li>
+      </ul>
+      <p class="note">Charts use <a href="https://www.tradingview.com/">TradingView</a> Lightweight Charts.</p>
+    </section>
+  </main>
+</Base>
+
+<script>
+  import {
+    ColorType, createChart, CrosshairMode, LineSeries, LineStyle,
+    type IChartApi, type IPriceLine, type ISeriesApi, type MouseEventParams,
+  } from 'lightweight-charts';
+  import raw from '../data/performance.json';
+  import { day, pct, type Performance, type Point } from '../lib/performance';
+
+  const data = raw as unknown as Performance;
+  const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+  const PAGE = 25;
+  const view = $<HTMLSelectElement>('#view');
+  const spyBox = $<HTMLInputElement>('#spy');
+  const chartEl = $('#chart');
+  const tip = $('#tip');
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const rangeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-range]')];
+  let sessions = 0; // 0: everything
+  let page = 0;
+  let main: Point[] = [];
+  let spy: Point[] = [];
+
+  const moduleFor = () => data.modules.find((m) => m.key === view.value);
+  const digits = () => (moduleFor() ? 2 : 1);
+
+  const el = (tag: string, text: string, className = '') => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  };
+  const row = (cells: [string, string?][]) => {
+    const tr = document.createElement('tr');
+    tr.append(...cells.map(([text, className]) => el('td', text, className)));
+    return tr;
+  };
+
+  /** The last `sessions` moves, restarted from zero. Account and SPY compound; module impact adds. */
+  function windowed(series: Point[], compounds: boolean): Point[] {
+    if (!sessions || series.length <= sessions + 1) return series;
+    const cut = series.slice(-sessions - 1);
+    const base = cut[0][1];
+    return cut.map(([date, v]) => [date, compounds ? ((1 + v / 100) / (1 + base / 100) - 1) * 100 : v - base]);
+  }
+
+  // ---- chart ----
+  const colors = () =>
+    dark.matches
+      ? { main: '#338ced', spy: '#e76624', text: '#a9b0bc', grid: '#20252e', zero: '#5b6372', label: '#2a303a' }
+      : { main: '#257de0', spy: '#f47230', text: '#4a5160', grid: '#eceef2', zero: '#8a91a0', label: '#4a5160' };
+
+  const chart: IChartApi = createChart(chartEl, {
+    autoSize: true,
+    layout: { background: { type: ColorType.Solid, color: 'transparent' }, fontSize: 12, attributionLogo: false },
+    rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.08 } },
+    timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true, lockVisibleTimeRangeOnResize: true },
+    grid: { vertLines: { visible: false } },
+    crosshair: { mode: CrosshairMode.Magnet, vertLine: { labelVisible: false }, horzLine: { visible: false, labelVisible: false } },
+    localization: { priceFormatter: (v: number) => pct(v, digits()) },
+    handleScroll: false,
+    handleScale: false,
+  });
+  const lineOptions = { lineWidth: 2 as const, priceLineVisible: false, crosshairMarkerRadius: 4 };
+  const spyLine: ISeriesApi<'Line'> = chart.addSeries(LineSeries, lineOptions);
+  const mainLine: ISeriesApi<'Line'> = chart.addSeries(LineSeries, lineOptions);
+  const zero: IPriceLine = mainLine.createPriceLine({ price: 0, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false });
+
+  function paint() {
+    const c = colors();
+    chart.applyOptions({
+      layout: { textColor: c.text },
+      grid: { horzLines: { color: c.grid } },
+      crosshair: { vertLine: { color: c.zero } },
+    });
+    mainLine.applyOptions({ color: c.main });
+    spyLine.applyOptions({ color: c.spy });
+    zero.applyOptions({ color: c.zero });
+    document.documentElement.style.setProperty('--series-main', c.main);
+    document.documentElement.style.setProperty('--series-spy', c.spy);
+  }
+
+  function showTip(param: MouseEventParams) {
+    const at = param.point && param.time !== undefined ? main.findIndex(([date]) => date === param.time) : -1;
+    if (at < 0 || !param.point) {
+      tip.hidden = true;
+      return;
+    }
+    const lines = [el('strong', day(main[at][0])), el('span', `${mainName()} ${pct(main[at][1], 2)}`, 'key main')];
+    if (spyBox.checked) lines.push(el('span', `SPY ${pct(spy[at][1], 2)}`, 'key spy'));
+    tip.replaceChildren(...lines);
+    tip.hidden = false;
+    const x = param.point.x;
+    tip.style.left = `${Math.max(0, x + 14 + tip.offsetWidth > chartEl.clientWidth ? x - tip.offsetWidth - 14 : x + 14)}px`;
+  }
+  chart.subscribeCrosshairMove(showTip);
+
+  const mainName = () => moduleFor()?.label ?? 'Paper account';
+
+  function drawChart() {
+    const module = moduleFor();
+    main = windowed(module?.series ?? data.account.series, !module);
+    // SPY restarts from zero on the first session drawn, so both lines share a start.
+    const dates = new Set(main.map(([date]) => date));
+    const cut = data.spy.filter(([date]) => dates.has(date));
+    const base = 1 + cut[0][1] / 100;
+    spy = cut.map(([date, v]) => [date, ((1 + v / 100) / base - 1) * 100]);
+    mainLine.setData(main.map(([time, value]) => ({ time, value })));
+    spyLine.setData(spyBox.checked ? spy.map(([time, value]) => ({ time, value })) : []);
+    chart.timeScale().fitContent();
+    tip.hidden = true;
+
+    $('#chart-title').textContent = module?.label ?? 'Whole account';
+    const legend = [el('span', `${mainName()} ${pct(main.at(-1)![1], digits())}`, 'key main')];
+    if (spyBox.checked) legend.push(el('span', `SPY ${pct(spy.at(-1)![1], digits())}`, 'key spy'));
+    $('#legend').replaceChildren(...legend);
+    $('#chart-note').textContent = module
+      ? `Realized results as a percent of the whole account's starting value, from ${day(main[0][0])}. SPY is its own total return, so compare direction, not size.`
+      : `Percent change from ${day(main[0][0])}, at each day's close.`;
+    drawDaily();
+  }
+
+  function drawDaily() {
+    const box = $<HTMLDetailsElement>('#daily');
+    if (!box.open) return;
+    $('#daily-name').textContent = mainName();
+    box.querySelector('tbody')!.replaceChildren(
+      ...main.map(([date, v], i) => row([[day(date)], [pct(v, 2), 'num'], [pct(spy[i][1], 2), 'num']])).reverse(),
+    );
+  }
+
+  // ---- closed trades ----
+  function drawTrades() {
+    const module = moduleFor();
+    const section = $('#trades');
+    section.hidden = !module;
+    if (!module) return;
+    const pages = Math.max(1, Math.ceil(module.trades.length / PAGE));
+    page = Math.min(page, pages - 1);
+    $('#trades-name').textContent = module.label;
+    const wins = module.win_rate === null ? '' : ` ${module.win_rate.toFixed(0)}% made money.`;
+    $('#trades-note').textContent = `${module.trades.length} closed trades, newest first.${wins}`;
+    section.querySelector('tbody')!.replaceChildren(
+      ...module.trades.slice(page * PAGE, (page + 1) * PAGE).map((t) =>
+        row([
+          [day(t.closed)], [t.opened ? day(t.opened) : 'n/a'], [t.ticker, 'ticker'], [t.type], [t.exit],
+          [pct(t.return), 'num'], [pct(t.impact, 3), 'num'],
+        ]),
+      ),
+    );
+    $('#page').textContent = `Page ${page + 1} of ${pages}`;
+    $<HTMLButtonElement>('#newer').disabled = page === 0;
+    $<HTMLButtonElement>('#older').disabled = page === pages - 1;
+  }
+
+  // ---- controls: the address holds the chosen module, so a module can be linked ----
+  function fromHash(scroll: boolean) {
+    const key = location.hash.slice(1);
+    const known = data.modules.some((m) => m.key === key);
+    if (key && !known && key !== 'account') return; // e.g. the skip link
+    view.value = known ? key : 'account';
+    page = 0;
+    drawChart();
+    drawTrades();
+    if (scroll && known) $('.record').scrollIntoView();
+  }
+  view.addEventListener('change', () => {
+    history.replaceState(null, '', `#${view.value}`);
+    fromHash(false);
+  });
+  addEventListener('hashchange', () => fromHash(true));
+  spyBox.addEventListener('change', drawChart);
+  for (const button of rangeButtons) {
+    button.addEventListener('click', () => {
+      sessions = Number(button.dataset.range);
+      rangeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+      drawChart();
+    });
+  }
+  $('#newer').addEventListener('click', () => { page--; drawTrades(); });
+  $('#older').addEventListener('click', () => { page++; drawTrades(); });
+  $('#daily').addEventListener('toggle', drawDaily);
+  dark.addEventListener('change', paint);
+
+  // A long weekend plus the overnight update is under five days.
+  $('#stale').hidden = Date.now() - Date.parse(data.as_of + 'T21:00:00Z') < 5 * 86_400_000;
+  paint();
+  drawChart();
+  fromHash(Boolean(location.hash));
+</script>
+
+<style is:global>
+  .as-of { margin: 0; color: var(--mute); font-size: 15px; }
+  .stale { margin: 14px 0 0; padding: 10px 14px; background: var(--band); border-left: 3px solid var(--red); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 28px; margin: 28px 0 36px; }
+  .stats dt { color: var(--mute); font-size: 15px; }
+  .stats dd { margin: 2px 0 0; font-size: 32px; line-height: 1.15; font-weight: 700; }
+  main section h2 { font-size: 24px; line-height: 1.2; margin: 44px 0 6px; }
+  .record h2 { margin-top: 22px; }
+  .record { scroll-margin-top: 16px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; font-size: 15px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .controls select, .ranges button, .pager button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 6px 11px; }
+  .controls select { margin-left: 6px; }
+  .ranges { display: flex; gap: 6px; }
+  .ranges button, .pager button:not(:disabled) { cursor: pointer; }
+  .ranges button:hover, .pager button:not(:disabled):hover { background: var(--band); }
+  .ranges button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .check { cursor: pointer; }
+  .check input { accent-color: var(--blue); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 8px; font-size: 16px; }
+  .key::before { content: ''; display: inline-block; width: 16px; height: 3px; margin-right: 8px; vertical-align: middle; border-radius: 2px; }
+  .key.main::before { background: var(--series-main); }
+  .key.spy::before { background: var(--series-spy); }
+  .chart-wrap { position: relative; }
+  #chart { height: clamp(280px, 42vw, 440px); }
+  .tip { position: absolute; top: 8px; z-index: 5; display: grid; gap: 2px; padding: 8px 12px; pointer-events: none; font-size: 14px; white-space: nowrap; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
+  .tip[hidden] { display: none; }
+  .note { color: var(--mute); font-size: 15px; max-width: 75ch; margin: 8px 0 12px; }
+  .scroll { overflow-x: auto; }
+  .daily-scroll { max-height: 340px; overflow-y: auto; max-width: 520px; }
+  .record details { font-size: 15px; }
+  .record summary { cursor: pointer; }
+  .wrap table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .wrap th, .wrap td { text-align: left; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
+  .wrap thead th { border-bottom: 2px solid var(--ink); }
+  .wrap .num, #daily th:not(:first-child) { text-align: right; }
+  .wrap .after-num { padding-left: 28px; }
+  .wrap tbody th { font-weight: 600; }
+  .wrap tbody th small { display: block; font-size: 14px; font-weight: 400; color: var(--mute); }
+  .wrap tfoot th, .wrap tfoot td { font-weight: 700; border-bottom: 0; }
+  .ticker { font-weight: 600; }
+  .pager { display: flex; align-items: center; gap: 14px; margin: 14px 0 0; font-size: 15px; }
+  .pager button:disabled { color: var(--mute); opacity: 0.55; }
+  .method { max-width: 75ch; margin-bottom: 56px; }
+  .method ul { padding-left: 20px; margin: 10px 0; }
+  .method li { margin: 6px 0; }
+</style>

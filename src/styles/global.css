@@ -26,7 +26,7 @@ a { color: var(--blue); }
 .site-head .wrap { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; padding-block: 14px; }
 .brand { font-weight: 800; font-size: 18px; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
 .brand span { color: var(--red); }
-.site-nav { display: flex; gap: 20px; font-size: 15px; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 15px; }
 .site-nav a { color: var(--ink); text-decoration: none; }
 .site-nav a:hover, .site-nav a[aria-current='page'] { color: var(--blue); text-decoration: underline; }
 .site-foot { border-top: 1px solid var(--line); color: var(--mute); font-size: 14px; }
